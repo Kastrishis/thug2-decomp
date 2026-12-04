@@ -1,0 +1,44 @@
+
+name: Build THUG2 Remastered
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Compile x64 Vulkan
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cmake -S . -B out/build/x64-release -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTHUG2_GAME_DIR=NONE -DTHUG2_VULKAN=ON
+          if errorlevel 1 exit /b 1
+          cmake --build out/build/x64-release --parallel 3
+
+      - name: Upload compiled game
+        uses: actions/upload-artifact@v4
+        with:
+          name: THUG2-Remastered-x64
+          path: |
+            out/build/x64-release/*.exe
+            out/build/x64-release/*.dll
+            out/build/x64-release/*.pdb
+            out/build/x64-release/*.txt
+            out/build/x64-release/plugins/
+          if-no-files-found: error
